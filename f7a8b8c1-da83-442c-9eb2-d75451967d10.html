@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <base target="_self">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إيصال دفع - Lazaros</title>
+    <meta name="description" content="نظام إنشاء إيصالات الدفع لـ Lazaros">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                padding: 20px;
+                background: white !important;
+            }
+            .print-watermark {
+                position: fixed;
+                top: 40%;
+                left: 50%;
+                transform: translate(-50%, -50%) rotate(-45deg);
+                font-size: 80px;
+                color: rgba(0,0,0,0.1);
+                font-weight: bold;
+                z-index: 1000;
+                pointer-events: none;
+            }
+        }
+        
+        * {
+            font-family: 'Tajawal', sans-serif;
+        }
+        
+        .dotted-input {
+            border: none;
+            border-bottom: 2px dotted #87CEEB;
+            border-radius: 0;
+            padding: 0.5rem 0;
+            background: transparent;
+            transition: all 0.3s ease;
+        }
+        .dotted-input:focus {
+            outline: none;
+            border-bottom: 2px solid #5DADE2;
+            box-shadow: 0 2px 8px rgba(93, 173, 226, 0.2);
+        }
+        .sky-header {
+            background: linear-gradient(135deg, #87CEEB 0%, #5DADE2 50%, #2C5F8D 100%);
+            border-bottom-left-radius: 50% 30%;
+            border-bottom-right-radius: 50% 30%;
+            box-shadow: 0 4px 12px rgba(87, 206, 235, 0.3);
+        }
+        .logo-container {
+            background: white;
+            border-radius: 12px;
+            padding: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        .card-modern {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+            transition: all 0.3s ease;
+        }
+        .card-modern:hover {
+            box-shadow: 0 12px 32px rgba(87, 206, 235, 0.2);
+        }
+        .btn-sky {
+            background: linear-gradient(135deg, #87CEEB 0%, #5DADE2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 0.75rem 1.5rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(87, 206, 235, 0.3);
+        }
+        .btn-sky:hover {
+            background: linear-gradient(135deg, #5DADE2 0%, #2C5F8D 100%);
+            box-shadow: 0 6px 16px rgba(87, 206, 235, 0.5);
+            transform: translateY(-2px);
+        }
+        .btn-secondary {
+            background: #f0f9ff;
+            color: #2C5F8D;
+            border: 2px solid #87CEEB;
+            border-radius: 10px;
+            padding: 0.75rem 1.5rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .btn-secondary:hover {
+            background: #87CEEB;
+            color: white;
+            transform: translateY(-2px);
+        }
+        .dark-mode {
+            background-color: #0f172a;
+            color: #f1f5f9;
+        }
+        .dark-mode .dotted-input {
+            border-bottom: 2px dotted #5DADE2;
+            color: white;
+        }
+        .dark-mode .dotted-input:focus {
+            border-bottom: 2px solid #87CEEB;
+        }
+        .dark-mode .card-modern {
+            background-color: #1e293b !important;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        }
+        .dark-mode .bg-gray-100 {
+            background-color: #0f172a !important;
+        }
+        .dark-mode .text-gray-800 {
+            color: #f1f5f9 !important;
+        }
+        .dark-mode .text-gray-600 {
+            color: #94a3b8 !important;
+        }
+        .dark-mode .logo-container {
+            background: #334155;
+        }
+    </style>
+</head>
+<body class="font-tajawal bg-gray-100 text-gray-800 min-h-screen">
+    <!-- Sky Blue Header -->
+    <div class="sky-header h-24 w-full flex items-center justify-center">
+        <h1 class="text-4xl font-bold text-white drop-shadow-lg">نظام إصدار إيصالات الدفع</h1>
+    </div>
+
+    <div class="container mx-auto px-4 py-8 max-w-5xl">
+        <div class="flex justify-between items-center mb-8">
+            <div>
+                <h1 class="text-4xl font-bold" style="color: #2C5F8D;">LAZAROS</h1>
+                <p class="text-xl font-semibold" style="color: #5DADE2;">نظام إدارة الدورات التدريبية</p>
+                <p class="text-gray-600 mt-1">Training Management System</p>
+            </div>
+            <div class="logo-container">
+                <img src="image.png" alt="Lazaros Logo" class="w-24 h-24 object-contain">
+            </div>
+        </div>
+
+        <div class="card-modern overflow-hidden">
+            <div class="p-8">
+                <h2 class="text-3xl font-bold mb-8 text-center" style="color: #2C5F8D;">إيصال دفع رسوم الدورة</h2>
+                
+                <form id="receipt-form" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Left Column -->
+                    <div>
+                        <div class="mb-4">
+                            <label class="block mb-2 font-semibold" style="color: #2C5F8D;">رقم الإيصال</label>
+                            <input type="text" id="receipt-number" class="dotted-input w-full" readonly>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="block mb-2 font-semibold" style="color: #2C5F8D;">التاريخ</label>
+                            <input type="date" id="date" class="dotted-input w-full">
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="block mb-2 font-semibold" style="color: #2C5F8D;">العميل</label>
+                            <input type="text" id="client" class="dotted-input w-full" placeholder="اسم العميل">
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="block mb-2 font-semibold" style="color: #2C5F8D;">المبلغ (ريال يمني)</label>
+                            <input type="number" id="amount" class="dotted-input w-full text-lg" placeholder="5000" min="0" step="1">
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="block mb-2 font-semibold" style="color: #2C5F8D;">المبلغ بالحروف</label>
+                            <input type="text" id="amount-words" class="dotted-input w-full" readonly style="background-color: #f0f9ff;">
+                        </div>
+                    </div>
+                    
+                    <!-- Right Column -->
+                    <div>
+                        <div class="mb-4">
+                            <label class="block mb-2 font-semibold" style="color: #2C5F8D;">الوصف / سبب الاستلام</label>
+                            <textarea id="description" class="dotted-input w-full h-24" readonly style="background-color: #f0f9ff;"></textarea>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="block mb-2 font-semibold" style="color: #2C5F8D;">طريقة الدفع</label>
+                            <div class="flex flex-wrap gap-4 mt-3">
+                                <label class="inline-flex items-center cursor-pointer">
+                                    <input type="radio" name="payment" value="cash" class="form-radio text-blue-500" checked>
+                                    <span class="mr-2 font-medium">نقدًا</span>
+                                </label>
+                                <label class="inline-flex items-center cursor-pointer">
+                                    <input type="radio" name="payment" value="bank" class="form-radio text-blue-500">
+                                    <span class="mr-2 font-medium">تحويل بنكي</span>
+                                </label>
+                                <label class="inline-flex items-center cursor-pointer">
+                                    <input type="radio" name="payment" value="card" class="form-radio text-blue-500">
+                                    <span class="mr-2 font-medium">بطاقة</span>
+                                </label>
+                            </div>
+                            
+                            <div id="bank-details" class="mt-3 hidden">
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block mb-1 text-sm">رقم الحساب</label>
+                                        <input type="text" class="dotted-input w-full">
+                                    </div>
+                                    <div>
+                                        <label class="block mb-1 text-sm">اسم البنك</label>
+                                        <input type="text" class="dotted-input w-full">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+
+                    </div>
+                </form>
+                
+                <!-- Action Buttons -->
+                <div class="flex flex-wrap gap-4 mt-10 pt-6 border-t-2" style="border-color: #87CEEB;">
+                    <button id="reset-btn" class="btn-secondary no-print">
+                        🔄 إعادة تعيين
+                    </button>
+                    <button id="preview-btn" class="btn-sky no-print">
+                        👁️ معاينة قبل الطباعة
+                    </button>
+                    <button id="print-btn" class="btn-sky no-print">
+                        🖨️ طباعة
+                    </button>
+                    <button id="save-pdf-btn" class="btn-sky no-print">
+                        📄 حفظ كـ PDF
+                    </button>
+                    <button id="save-draft-btn" class="btn-secondary no-print">
+                        💾 حفظ مؤقت
+                    </button>
+                    <button id="restore-draft-btn" class="btn-secondary no-print">
+                        📂 استعادة آخر إيصال
+                    </button>
+                    <button id="dark-mode-toggle" class="btn-secondary no-print ml-auto">
+                        🌙 الوضع الليلي
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Preview Section -->
+        <div id="preview-section" class="hidden mt-8 card-modern p-10">
+            <div class="flex justify-between items-center mb-8 pb-6" style="border-bottom: 3px solid #87CEEB;">
+                <div>
+                    <h1 class="text-3xl font-bold" style="color: #2C5F8D;">LAZAROS</h1>
+                    <p class="text-xl font-semibold" style="color: #5DADE2;">نظام إدارة الدورات التدريبية</p>
+                    <p class="text-gray-600 mt-1">Training Management System</p>
+                </div>
+                <div class="text-right">
+                    <p id="preview-receipt-number" class="font-bold text-lg" style="color: #2C5F8D;">رقم الإيصال: <span></span></p>
+                    <p id="preview-date" class="text-gray-600">التاريخ: <span></span></p>
+                </div>
+            </div>
+            
+            <div class="border-t-2 border-b-2 py-6 my-6" style="border-color: #87CEEB;">
+                <table class="w-full text-lg">
+                    <tr>
+                        <td class="py-3 font-semibold" style="color: #2C5F8D;">استلمنا من السيد/</td>
+                        <td id="preview-client" class="py-3 dotted-input w-full"></td>
+                    </tr>
+                    <tr>
+                        <td class="py-3 font-semibold" style="color: #2C5F8D;">مبلغ وقدره</td>
+                        <td id="preview-amount-words" class="py-3 dotted-input w-full"></td>
+                    </tr>
+                    <tr>
+                        <td class="py-3 font-semibold" style="color: #2C5F8D;">وذلك عن/</td>
+                        <td id="preview-description" class="py-3 dotted-input w-full"></td>
+                    </tr>
+                    <tr>
+                        <td class="py-3 font-semibold" style="color: #2C5F8D;">طريقة الدفع/</td>
+                        <td id="preview-payment" class="py-3 dotted-input w-full"></td>
+                    </tr>
+                </table>
+            </div>
+            
+            <div class="flex justify-between mt-10">
+                <div class="text-center flex-1">
+                    <p class="font-semibold mb-3" style="color: #2C5F8D;">ختم المؤسسة</p>
+                    <div class="h-24 w-full max-w-xs mx-auto border-2 border-dashed rounded-lg flex items-center justify-center" style="border-color: #87CEEB;">
+                        <p class="text-gray-400">ختم Lazaros</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-10 text-center text-sm text-gray-500 pt-6" style="border-top: 2px solid #87CEEB;">
+                <p class="font-semibold" style="color: #2C5F8D;">هذا الإيصال صادر من نضام Lazaros لإدارة الدورات</p>
+                <p class="mt-2">للتواصل: info@lazaros.com | هاتف: 0111234567</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="print-watermark hidden">مدفوع</div>
+
+    <script>
+        // Initialize variables
+        let isDarkMode = false;
+        let signaturePad = null;
+        let isDrawing = false;
+        
+        // DOM Elements
+        const elements = {
+            form: document.getElementById('receipt-form'),
+            receiptNumber: document.getElementById('receipt-number'),
+            date: document.getElementById('date'),
+            client: document.getElementById('client'),
+            amount: document.getElementById('amount'),
+            amountWords: document.getElementById('amount-words'),
+            description: document.getElementById('description'),
+            bankDetails: document.getElementById('bank-details'),
+            previewSection: document.getElementById('preview-section'),
+            previewReceiptNumber: document.querySelector('#preview-receipt-number span'),
+            previewDate: document.querySelector('#preview-date span'),
+            previewClient: document.getElementById('preview-client'),
+            previewAmountWords: document.getElementById('preview-amount-words'),
+            previewDescription: document.getElementById('preview-description'),
+            previewPayment: document.getElementById('preview-payment'),
+            watermark: document.querySelector('.print-watermark')
+        };
+        
+        // Initialize receipt number
+        function initReceiptNumber() {
+            let lastNumber = localStorage.getItem('lastReceiptNumber') || 1000;
+            const newNumber = parseInt(lastNumber) + 1;
+            localStorage.setItem('lastReceiptNumber', newNumber);
+            elements.receiptNumber.value = newNumber;
+        }
+        
+        // Set today's date
+        function setTodayDate() {
+            const today = new Date();
+            const formattedDate = today.toISOString().split('T')[0];
+            elements.date.value = formattedDate;
+        }
+        
+        // Format currency input and update description
+        function formatCurrency(input) {
+            let value = input.value.replace(/[^\d]/g, '');
+            
+            if (value) {
+                const num = parseInt(value);
+                input.value = num.toLocaleString('en-US');
+                
+                // Convert to Arabic words
+                convertToArabicWords(num);
+                
+                // Update description based on amount
+                updateDescription(num);
+            } else {
+                elements.amountWords.value = '';
+                elements.description.value = '';
+            }
+        }
+        
+        // Update description based on amount
+        function updateDescription(amount) {
+            if (amount >= 5000) {
+                elements.description.value = 'وذلك مقابل رسوم دورة أساسيات الأمن السيبراني';
+            } else if (amount > 0) {
+                elements.description.value = 'وذلك مقابل جزء من رسوم دورة أساسيات الأمن السيبراني';
+            } else {
+                elements.description.value = '';
+            }
+        }
+        
+        // Convert number to Arabic words
+        function convertToArabicWords(num) {
+            const units = ['', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة'];
+            const teens = ['عشرة', 'أحد عشر', 'اثنا عشر', 'ثلاثة عشر', 'أربعة عشر', 'خمسة عشر', 'ستة عشر', 'سبعة عشر', 'ثمانية عشر', 'تسعة عشر'];
+            const tens = ['', 'عشرة', 'عشرون', 'ثلاثون', 'أربعون', 'خمسون', 'ستون', 'سبعون', 'ثمانون', 'تعون'];
+            const hundreds = ['', 'مائة', 'مئتان', 'ثلاثمائة', 'أربعمائة', 'خمسمائة', 'ستمائة', 'سبعمائة', 'ثمانمائة', 'تسعمائة'];
+            
+            if (num === 0) {
+                elements.amountWords.value = 'صفر';
+                return 'صفر';
+            }
+            
+            let result = '';
+            
+            if (num >= 1000000) {
+                elements.amountWords.value = 'مبلغ كبير جداً';
+                return 'مبلغ كبير جداً';
+            }
+            
+            // Process thousands
+            if (num >= 1000) {
+                const thousands = Math.floor(num / 1000);
+                if (thousands === 1) {
+                    result += 'ألف ';
+                } else if (thousands === 2) {
+                    result += 'ألفان ';
+                } else if (thousands <= 10) {
+                    result += numberToWords(thousands) + ' آلاف ';
+                } else {
+                    result += numberToWords(thousands) + ' ألف ';
+                }
+                const remainder = num % 1000;
+                if (remainder > 0) {
+                    result += 'و ' + numberToWords(remainder);
+                }
+            } else {
+                result = numberToWords(num);
+            }
+            
+            result += ' ريال يمني فقط لا غير';
+            elements.amountWords.value = result;
+            return result;
+            
+            function numberToWords(n) {
+                if (n === 0) return '';
+                
+                let words = '';
+                
+                if (n >= 100) {
+                    const hundred = Math.floor(n / 100);
+                    words += hundreds[hundred];
+                    const remainder = n % 100;
+                    if (remainder > 0) {
+                        words += ' و ' + numberToWords(remainder);
+                    }
+                } else if (n >= 20) {
+                    const ten = Math.floor(n / 10);
+                    const unit = n % 10;
+                    if (unit > 0) {
+                        words += units[unit] + ' و ' + tens[ten];
+                    } else {
+                        words += tens[ten];
+                    }
+                } else if (n >= 10) {
+                    words += teens[n - 10];
+                } else {
+                    words += units[n];
+                }
+                
+                return words;
+            }
+        }
+        
+        // Show payment method details
+        function showPaymentDetails() {
+            const paymentMethod = document.querySelector('input[name="payment"]:checked').value;
+            elements.bankDetails.classList.toggle('hidden', paymentMethod !== 'bank');
+        }
+        
+        // Reset form
+        function resetForm() {
+            if (confirm('هل تريد مسح جميع الحقول؟ سيتم فقدان البيانات غير المحفوظة.')) {
+                elements.form.reset();
+                initReceiptNumber();
+                setTodayDate();
+                elements.previewSection.classList.add('hidden');
+            }
+        }
+        
+        // Preview receipt
+        function previewReceipt() {
+            // Populate preview fields
+            elements.previewReceiptNumber.textContent = elements.receiptNumber.value;
+            elements.previewDate.textContent = elements.date.value;
+            elements.previewClient.textContent = elements.client.value || '....................';
+            elements.previewAmountWords.textContent = elements.amountWords.value || '....................';
+            elements.previewDescription.textContent = elements.description.value || '....................';
+            
+            // Get payment method
+            const paymentMethod = document.querySelector('input[name="payment"]:checked');
+            let paymentText = '';
+            if (paymentMethod) {
+                switch(paymentMethod.value) {
+                    case 'cash': paymentText = 'نقدًا'; break;
+                    case 'bank': paymentText = 'تحويل بنكي'; break;
+                    case 'card': paymentText = 'بطاقة'; break;
+                }
+            }
+            elements.previewPayment.textContent = paymentText;
+            
+            // Show preview
+            elements.previewSection.classList.remove('hidden');
+            elements.previewSection.scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        // Print receipt
+        function printReceipt() {
+            previewReceipt();
+            elements.watermark.classList.remove('hidden');
+            setTimeout(() => {
+                window.print();
+                elements.watermark.classList.add('hidden');
+            }, 500);
+        }
+        
+        // Save as PDF
+        function saveAsPDF() {
+            previewReceipt();
+            setTimeout(() => {
+                html2canvas(elements.previewSection).then(canvas => {
+                    const imgData = canvas.toDataURL('image/png');
+                    const { jsPDF } = window.jspdf;
+                    const pdf = new jsPDF('p', 'mm', 'a4');
+                    const imgProps = pdf.getImageProperties(imgData);
+                    const pdfWidth = pdf.internal.pageSize.getWidth();
+                    const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+                    
+                    pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+                    pdf.save(`إيصال_رقم_${elements.receiptNumber.value}_${elements.client.value || 'عميل'}.pdf`);
+                });
+            }, 500);
+        }
+        
+        // Save draft
+        function saveDraft() {
+            const draft = {
+                receiptNumber: elements.receiptNumber.value,
+                date: elements.date.value,
+                client: elements.client.value,
+                amount: elements.amount.value,
+                amountWords: elements.amountWords.value,
+                description: elements.description.value,
+                payment: document.querySelector('input[name="payment"]:checked').value
+            };
+            
+            localStorage.setItem('receiptDraft', JSON.stringify(draft));
+            alert('تم حفظ الإيصال مؤقتاً. يمكنك استعادته لاحقاً.');
+        }
+        
+        // Restore draft
+        function restoreDraft() {
+            const draft = JSON.parse(localStorage.getItem('receiptDraft'));
+            if (draft) {
+                elements.receiptNumber.value = draft.receiptNumber;
+                elements.date.value = draft.date;
+                elements.client.value = draft.client;
+                elements.amount.value = draft.amount;
+                elements.amountWords.value = draft.amountWords;
+                elements.description.value = draft.description;
+                document.querySelector(`input[name="payment"][value="${draft.payment}"]`).checked = true;
+                showPaymentDetails();
+                
+                alert('تم استعادة آخر إيصال محفوظ.');
+            } else {
+                alert('لا يوجد إيصال محفوظ مسبقاً.');
+            }
+        }
+        
+        // Toggle dark mode
+        function toggleDarkMode() {
+            isDarkMode = !isDarkMode;
+            document.body.classList.toggle('dark-mode', isDarkMode);
+            const btn = document.getElementById('dark-mode-toggle');
+            btn.textContent = isDarkMode ? '☀️ الوضع النهاري' : '🌙 الوضع الليلي';
+        }
+        
+        // Event Listeners
+        document.addEventListener('DOMContentLoaded', () => {
+            // Initialize form
+            initReceiptNumber();
+            setTodayDate();
+            
+            // Amount formatting
+            elements.amount.addEventListener('input', () => {
+                formatCurrency(elements.amount);
+            });
+            
+            elements.amount.addEventListener('blur', () => {
+                formatCurrency(elements.amount);
+            });
+            
+            // Payment method change
+            document.querySelectorAll('input[name="payment"]').forEach(radio => {
+                radio.addEventListener('change', showPaymentDetails);
+            });
+            
+            // Buttons
+            document.getElementById('reset-btn').addEventListener('click', resetForm);
+            document.getElementById('preview-btn').addEventListener('click', previewReceipt);
+            document.getElementById('print-btn').addEventListener('click', printReceipt);
+            document.getElementById('save-pdf-btn').addEventListener('click', saveAsPDF);
+            document.getElementById('save-draft-btn').addEventListener('click', saveDraft);
+            document.getElementById('restore-draft-btn').addEventListener('click', restoreDraft);
+            document.getElementById('dark-mode-toggle').addEventListener('click', toggleDarkMode);
+        });
+    </script>
+</body>
+</html>
